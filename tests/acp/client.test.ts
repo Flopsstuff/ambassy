@@ -3,7 +3,7 @@
  * decision: the mode in which the adapter asks the bridge before it acts. Both defaults
  * were caught routing that decision elsewhere, so the values are pinned here.
  */
-import type { ActiveSession, ClientConnection } from '@agentclientprotocol/sdk';
+import type { ActiveSession, ClientConnection } from '@agentclientprotocol/sdk/unstable';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BACKENDS, superviseMode } from '../../src/acp/client.ts';
 

@@ -7,7 +7,7 @@
  */
 import { EventEmitter } from 'node:events';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
-import type { ActiveSession, ClientConnection, Usage } from '@agentclientprotocol/sdk';
+import type { ActiveSession, ClientConnection, Usage } from '@agentclientprotocol/sdk/unstable';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Runtime } from '../../src/acp/client.ts';
 import type { Boundary } from '../../src/acp/permissions.ts';

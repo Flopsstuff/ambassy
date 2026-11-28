@@ -14,7 +14,7 @@
  * The runtime is a fake, because what is under test is the translation and not the
  * subprocess: `TurnRuntime` exists as an interface for exactly this reason.
  */
-import { RequestError, type ActiveSessionMessage, type SessionUpdate, type StopReason, type Usage } from '@agentclientprotocol/sdk';
+import { RequestError, type ActiveSessionMessage, type SessionUpdate, type StopReason, type Usage } from '@agentclientprotocol/sdk/unstable';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BACKENDS, type Budget } from '../../src/acp/client.ts';
 import { AcpExecutor, describeError, type RuntimeSource, type TurnRuntime } from '../../src/acp/executor.ts';

@@ -10,7 +10,7 @@ import type {
   RequestPermissionRequest,
   ToolCallUpdate,
   ToolKind,
-} from '@agentclientprotocol/sdk';
+} from '@agentclientprotocol/sdk/unstable';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   decidePermission,
