@@ -294,7 +294,8 @@ the decision somewhere else — and both were caught doing it:
 - Codex's `agent` mode carries `approvalsReviewer: "auto_review"`, an automatic reviewer that
   answers instead of the client. Under it Codex overwrote a file two directories above its own
   root without asking. Fixed by selecting `read-only` — a name about approvals, not about writing:
-  inside the workspace it still edits freely.
+  since codex-acp 2.x it asks before every edit, inside the workspace included, and the classifier
+  lets those through, so the agent still writes — it just no longer does so unobserved.
 
 A mode that cannot be established fails the session rather than being noted and passed over, and
 the half-started adapter is stopped with it: an adapter left in its own default answers its own
@@ -441,8 +442,11 @@ On the ACP side, verified the same way:
 - **Codex only ever returns `end_turn` or `cancelled`.** `refusal`, `max_tokens` and
   `max_turn_requests` exist in its schema but are never produced, and a terminal failure comes
   back as `end_turn` — which is why failed tool calls are counted separately.
-- `ClientSideConnection` is deprecated in SDK 1.4.0; the current API is
+- `ClientSideConnection` is gone since SDK 2.0; the API is
   `acp.client({name}).onRequest(...).connect(stream)`.
+- **Import from `@agentclientprotocol/sdk/unstable`, not the bare package.** Since 2.0 the default
+  entry binds stable-only Zod schemas and parses every response through them, so the unstable
+  `PromptResponse.usage` is stripped at runtime — the budget reads zero with no error.
 
 ## Changelog
 
@@ -467,10 +471,10 @@ package names:
 | Protocol | Specification | What we speak |
 |---|---|---|
 | **A2A** | <https://a2a-protocol.org/v1.0.0/specification/> | v1.0.0, via `@a2a-js/sdk` 1.2.0 |
-| **ACP** | <https://agentclientprotocol.com/protocol/overview> | `PROTOCOL_VERSION` 1, via `@agentclientprotocol/sdk` 1.4.0 |
+| **ACP** | <https://agentclientprotocol.com/protocol/overview> | `PROTOCOL_VERSION` 1, via `@agentclientprotocol/sdk` 2.12.0 |
 | **MCP** | <https://modelcontextprotocol.io/specification/2025-06-18> | `2025-06-18`, the version our `initialize` answers with, via `@modelcontextprotocol/server` 2.0.0 |
 
 For A2A in particular: when behavior disagrees, check the spec rather than guessing from the
 bundle — `dist` also ships the v0.3 compatibility layer, and its constants are easy to mistake for
-the current ones. The same caution applies to ACP, where the SDK's own version (1.4.0) and the
+the current ones. The same caution applies to ACP, where the SDK's own version (2.12.0) and the
 protocol's (1) are different numbers that both appear in the handshake.

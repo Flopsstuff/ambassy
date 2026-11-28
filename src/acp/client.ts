@@ -10,8 +10,13 @@ import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import { join } from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import * as acp from '@agentclientprotocol/sdk';
-import type { ActiveSession, ClientConnection, InitializeResponse, Usage } from '@agentclientprotocol/sdk';
+// `/unstable`, not the bare package, and not for the types alone. Since SDK 2.0 the default
+// entry binds stable-only Zod schemas, and every response is parsed through them — so the
+// still-unstable `PromptResponse.usage` is not merely untyped there but stripped at runtime,
+// and the token budget would read zero without a single error. Every ACP import in the
+// repository goes through this entry, so no two files disagree about what a message holds.
+import * as acp from '@agentclientprotocol/sdk/unstable';
+import type { ActiveSession, ClientConnection, InitializeResponse, Usage } from '@agentclientprotocol/sdk/unstable';
 import type { Logs } from './log.ts';
 import {
   decidePermission,

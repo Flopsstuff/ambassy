@@ -18,7 +18,7 @@ import {
   type ExecutionEventBus,
   type RequestContext,
 } from '@a2a-js/sdk/server';
-import { RequestError, type ActiveSession, type StopReason, type Usage } from '@agentclientprotocol/sdk';
+import { RequestError, type ActiveSession, type StopReason, type Usage } from '@agentclientprotocol/sdk/unstable';
 import { agentMessage, dataPart, readText, statusUpdate, textPart } from '../parts.ts';
 import type { Backend, Budget } from './client.ts';
 import type { Logs } from './log.ts';

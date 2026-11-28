@@ -9,6 +9,19 @@ repository exists to be read, and a list of verbs is no use to whoever comes nex
 referenced as `F01`, `F09` and so on are from [docs/repository-audit.md](docs/repository-audit.md),
 which records them in full along with the evidence.
 
+## [Unreleased]
+
+### Changed
+
+- **ACP stack upgraded**: `@agentclientprotocol/sdk` 1.4.0 → 2.12.0, `claude-agent-acp` 0.79.0 →
+  0.113.0, `codex-acp` 1.12.0 → 2.12.1. The protocol is still ACP v1.
+- **ACP imports go through `@agentclientprotocol/sdk/unstable`.** SDK 2.0 parses responses through
+  stable-only schemas by default, which strips the still-unstable `usage` from every
+  `PromptResponse` and would have zeroed the token budget silently.
+- **Codex now asks before every edit** in the `read-only` mode the bridge selects, inside its root
+  included; the classifier passes those, so behaviour is unchanged apart from each write now being
+  logged as a `permission` record.
+
 ## [0.1.0] — 2026-09-21
 
 The first version worth a number, and an honest one: tasks live in an `InMemoryTaskStore`, the

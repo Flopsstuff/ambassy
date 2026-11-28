@@ -26,7 +26,7 @@ import {
   type ToolKind,
   type WriteTextFileRequest,
   type WriteTextFileResponse,
-} from '@agentclientprotocol/sdk';
+} from '@agentclientprotocol/sdk/unstable';
 import type { Fields } from './log.ts';
 
 /** The area the agent is confined to, and how much we trust it. */

@@ -1,7 +1,7 @@
 # The ACP bridge
 
 Specification: <https://agentclientprotocol.com/protocol/overview>. The SDK is
-`@agentclientprotocol/sdk` 1.4.0, and the protocol version it negotiates is `1` — two different
+`@agentclientprotocol/sdk` 2.12.0, and the protocol version it negotiates is `1` — two different
 numbers that both travel in the same handshake, so it is worth knowing which is which.
 
 `src/acp/agent.ts` is the A2A server from `src/agent.ts` with the placeholder executor replaced by
@@ -43,7 +43,12 @@ const conn = acp.client({ name: 'ambassy-bridge' })
 ```
 
 `connect`, not `connectWith`: the connection must outlive a single callback. `ClientSideConnection`
-still exists but is deprecated in SDK 1.4.0.
+was removed in SDK 2.0.
+
+Every import goes through `@agentclientprotocol/sdk/unstable`. Since 2.0 the bare package binds
+stable-only Zod schemas, and responses are parsed through them rather than merely typed by them:
+`PromptResponse.usage` is still an unstable field, so through the default entry it is stripped at
+runtime and the token budget reads zero without an error anywhere.
 
 The `name` in `acp.client({ … })` is what the bridge calls *itself* downstream — the editor's side
 of ACP — and stays `ambassy-bridge` whatever `AGENT_NAME` says. `AGENT_NAME` names the agent
@@ -66,7 +71,8 @@ it:
 - **Codex**'s `agent` mode carries `approvalsReviewer: "auto_review"` — an automatic reviewer that
   answers on the client's behalf. Under it Codex overwrote a file two directories above its own
   root without asking. The bridge selects `read-only`, whose reviewer is `user`. The name is about
-  approvals, not about writing: inside the workspace it still edits freely.
+  approvals, not about writing: since codex-acp 2.x every edit arrives as a permission request,
+  inside the workspace too, and the classifier passes the ones that stay inside the root.
 
 The two vocabularies do not overlap, so the mode is a per-backend constant in `BACKENDS`.
 
