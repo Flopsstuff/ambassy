@@ -1,0 +1,140 @@
+# Deploy to robMini: the organisation's self-hosted runner updates the live checkout.
+#
+# The service runs from ~/ambassy on that machine, not from the runner's _work folder (which
+# the runner cleans between jobs), so this job never uses actions/checkout. It updates
+# ~/ambassy in place instead, authenticated by the job's own GITHUB_TOKEN — nothing on the
+# machine holds a credential for this repository, and nothing needs to: the token exists for
+# the length of the job and reaches git and git-lfs through an HTTP header.
+#
+# Triggered by a *successful* CI run on a push to main, never by a pull request. The
+# repository is public and the runner is a real machine with a coding agent on it, so code
+# from a fork must not be able to reach it: `event == 'push'` and the head repository check
+# below are what keep a fork's PR from a branch it happened to call `main` out of this job.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Restart even while the agents have open tasks
+        type: boolean
+        default: false
+
+# One deploy at a time; a newer push waits for the running one rather than cutting it off
+# halfway through a yarn install.
+concurrency:
+  group: deploy-robmini
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: [self-hosted, robmini]
+    timeout-minutes: 30
+    env:
+      APP_DIR: /Users/rob/ambassy
+      REPO_URL: https://github.com/${{ github.repository }}.git
+      # The commit CI actually tested, not whatever main points at by the time this starts.
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      # Both A2A agents on that machine. Their tasks are what a restart would destroy:
+      # the store is in memory.
+      AGENT_URLS: http://127.0.0.1:41241/ http://127.0.0.1:41244/
+      FORCE: ${{ inputs.force || false }}
+    steps:
+      - name: Tools on PATH
+        # The runner's PATH is whatever launchd gave it; node 24 is keg-only under Homebrew.
+        run: echo "/opt/homebrew/opt/node@24/bin:/opt/homebrew/bin" >> "$GITHUB_PATH"
+
+      - name: Wait until no task is open
+        # A2A ListTasks on each agent; anything not terminal is a conversation in flight.
+        # INPUT_REQUIRED counts too — a restart would leave its answer arriving to nobody.
+        # Waits up to 20 minutes, then fails rather than restarting under someone.
+        run: |
+          [ "$FORCE" = true ] && { echo "force: not waiting"; exit 0; }
+          node - <<'EOF'
+          const urls = process.env.AGENT_URLS.split(/\s+/).filter(Boolean);
+          const terminal = new Set(['TASK_STATE_COMPLETED', 'TASK_STATE_FAILED', 'TASK_STATE_CANCELED', 'TASK_STATE_REJECTED']);
+          const open = async (url) => {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'A2A-Version': '1.0' },
+              body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ListTasks', params: { pageSize: 100 } }),
+              signal: AbortSignal.timeout(10_000),
+            });
+            const body = await res.json();
+            if (body.error) throw new Error(`${url}: ${JSON.stringify(body.error)}`);
+            return (body.result.tasks ?? []).filter((t) => !terminal.has(t.status.state));
+          };
+          const deadline = Date.now() + 20 * 60_000;
+          for (;;) {
+            const busy = [];
+            for (const url of urls) {
+              try { busy.push(...(await open(url)).map((t) => `${url} ${t.id} ${t.status.state}`)); }
+              catch (err) { console.log(`  ${url} not answering (${err.message}) — nothing to protect there`); }
+            }
+            if (busy.length === 0) { console.log('no open tasks'); break; }
+            if (Date.now() > deadline) { console.log(busy.join('\n')); console.log('::error::agents still busy after 20 minutes; rerun with force to restart anyway'); process.exit(1); }
+            console.log(`waiting on ${busy.length} open task(s):\n  ${busy.join('\n  ')}`);
+            await new Promise((r) => setTimeout(r, 30_000));
+          }
+          EOF
+
+      - name: Update ~/ambassy to the tested commit
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$APP_DIR"
+          # Tracked changes in the live checkout are somebody's work, not something to overwrite.
+          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+            git status --short --untracked-files=no
+            echo "::error::$APP_DIR has local changes; refusing to deploy over them"
+            exit 1
+          fi
+          # The token travels as a header for this one command, never into .git/config.
+          # git-lfs reads the same header, and lfs.url points it at HTTPS rather than at
+          # whatever the machine's SSH config would offer for github.com.
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64)"
+          GIT() { git -c "http.https://github.com/.extraheader=$AUTH" -c "lfs.url=$REPO_URL/info/lfs" "$@"; }
+          before=$(git rev-parse HEAD)
+          GIT fetch --no-tags "$REPO_URL" "$SHA"
+          # Fast-forward only: a live checkout that has diverged from main needs a human.
+          GIT merge --ff-only "$SHA"
+          git update-ref refs/remotes/origin/main "$SHA"
+          echo "updated ${before:0:7} -> $(git rev-parse --short HEAD)"
+          git log --oneline "$before..HEAD" | head -20
+
+      - name: Install dependencies
+        working-directory: ${{ env.APP_DIR }}
+        run: corepack yarn install --immutable
+
+      - name: Restart the services
+        # Every installed Ambassy unit, the hand-made a2a-codex included: `ambassyctl` knows
+        # only a2a and mcp. The runner itself runs in this user's GUI domain, which is where
+        # the units live.
+        run: |
+          units=$(launchctl list | awk '$3 ~ /^local\.ambassy\./ {print $3}' | sort)
+          [ -n "$units" ] || { echo "::error::no local.ambassy.* units loaded"; exit 1; }
+          for u in $units; do echo "restart $u"; launchctl kickstart -k "gui/$(id -u)/$u"; done
+
+      - name: Check they came back
+        run: |
+          ok=1
+          for url in $AGENT_URLS; do
+            for _ in $(seq 1 60); do curl -sf "${url}.well-known/agent-card.json" >/dev/null && break; sleep 1; done
+            card=$(curl -sf "${url}.well-known/agent-card.json") || { echo "::error::$url: no Agent Card"; ok=0; continue; }
+            echo "$url $(printf '%s' "$card" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const c=JSON.parse(s);console.log(c.name,"—",c.description)})')"
+          done
+          # The MCP bridge answers an unauthenticated probe with 401: listener and guard in one.
+          cd "$APP_DIR" && bin/ambassyctl status
+          [ "$ok" = 1 ]

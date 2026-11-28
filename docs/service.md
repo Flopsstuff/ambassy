@@ -126,6 +126,27 @@ protection is off, and the allowlist is what replaces it. The installer warns wh
 `ambassyctl token` prints the LAN address rather than the bind address, because `MCP_HOST` says
 how the socket is bound, not how it is reached.
 
+## Deploying from CI
+
+`.github/workflows/deploy.yml` keeps one machine's service current: after CI passes on a push to
+`main`, a job on that machine's self-hosted runner (label `robmini`) updates the checkout the
+service runs from, installs dependencies and restarts every `local.ambassy.*` unit. It can also
+be started by hand from the Actions tab, with `force` to restart while tasks are open.
+
+- **The checkout the service runs from is updated in place**, not the runner's `_work`, which
+  the runner cleans between jobs. So the job uses no `actions/checkout`: it fetches the commit
+  CI tested into that directory and fast-forwards to it, and refuses if there are tracked local
+  changes or the branch has diverged.
+- **No credential lives on the machine.** The job's `GITHUB_TOKEN` reaches git and git-lfs as an
+  HTTP header for those commands only, and `lfs.url` points LFS at HTTPS. This matters on a
+  shared runner host, where `github.com` over SSH may well resolve to a key that belongs to some
+  other repository — git still reads a public repository with it, and LFS refuses it.
+- **It waits for the agents to go idle.** The task store is in memory, so a restart ends every
+  open task; the job asks each agent `ListTasks` and waits up to twenty minutes for nothing to be
+  open, `INPUT_REQUIRED` included, then fails rather than restarting under someone.
+- **A fork cannot reach the runner.** The job runs only for a CI run triggered by `push` from this
+  repository; a pull request, including one from a fork's branch named `main`, never gets there.
+
 ## Logs
 
 Service logs are the processes' own stdout and stderr, in `logs/service/`:
