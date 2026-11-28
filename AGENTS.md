@@ -125,6 +125,12 @@ types away, so nothing checks them unless something asks, and the flags that wou
 `tsconfig.json` live in that script instead. It is expected to pass — the tree is at zero
 diagnostics — so a new one is a regression rather than a number to compare against.
 
+`.github/workflows/deploy.yml` deploys to robMini once CI passes on `main`: a job on the
+organisation's self-hosted runner (label `robmini`) fast-forwards the live checkout in
+`~/ambassy` with the job's token, runs `yarn install`, waits for the agents to have no open task
+and restarts every `local.ambassy.*` unit. Never on a pull request — the repository is public and
+the runner is a machine with a coding agent on it. See [docs/service.md](docs/service.md).
+
 `.github/workflows/docs.yml` builds `docs/` with VitePress and publishes it to GitHub Pages at
 <https://flopsstuff.github.io/ambassy/>. The site is the Markdown already in the repository rather
 than a second copy of it, and the navigation lives in `docs/.vitepress/config.ts` instead of front

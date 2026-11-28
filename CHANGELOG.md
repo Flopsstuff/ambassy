@@ -11,6 +11,13 @@ which records them in full along with the evidence.
 
 ## [Unreleased]
 
+### Added
+
+- **Deploy from CI** (`.github/workflows/deploy.yml`): after CI passes on a push to `main`, the
+  self-hosted runner on the service machine updates its checkout, installs, and restarts the units
+  once no task is open. It authenticates with the job's own token, so the machine needs no
+  credential for the repository.
+
 ### Changed
 
 - **ACP stack upgraded**: `@agentclientprotocol/sdk` 1.4.0 → 2.12.0, `claude-agent-acp` 0.79.0 →
