@@ -20,6 +20,10 @@ which records them in full along with the evidence.
 
 ### Changed
 
+- **`@a2a-js/sdk` 1.2.0 → 1.3.0, `express` 5.2.1 → 5.3.0.** Nothing visible changes here: 1.3.0
+  only adds database-backed task stores. Of 1.2.1's fixes, the one a raw caller could notice is
+  that JSON-RPC errors now arrive as HTTP 200; nothing here reads the status code, and the error
+  bodies `src/raw.sh` shows are unchanged.
 - **ACP stack upgraded**: `@agentclientprotocol/sdk` 1.4.0 → 2.12.0, `claude-agent-acp` 0.79.0 →
   0.113.0, `codex-acp` 1.12.0 → 2.12.1. The protocol is still ACP v1.
 - **ACP imports go through `@agentclientprotocol/sdk/unstable`.** SDK 2.0 parses responses through
