@@ -478,7 +478,7 @@ package names:
 |---|---|---|
 | **A2A** | <https://a2a-protocol.org/v1.0.0/specification/> | v1.0.0, via `@a2a-js/sdk` 1.2.0 |
 | **ACP** | <https://agentclientprotocol.com/protocol/overview> | `PROTOCOL_VERSION` 1, via `@agentclientprotocol/sdk` 2.12.0 |
-| **MCP** | <https://modelcontextprotocol.io/specification/2025-06-18> | `2025-06-18`, the version our `initialize` answers with, via `@modelcontextprotocol/server` 2.0.0 |
+| **MCP** | <https://modelcontextprotocol.io/specification/2025-11-25> | every version the SDK supports (`2025-11-25` newest, back to `2024-10-07`); `initialize` answers with the client's requested version, via `@modelcontextprotocol/server` 2.5.0 |
 
 For A2A in particular: when behavior disagrees, check the spec rather than guessing from the
 bundle — `dist` also ships the v0.3 compatibility layer, and its constants are easy to mistake for

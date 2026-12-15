@@ -36,7 +36,7 @@ features:
 Three protocols meet here, and the first two are easy to confuse because both are JSON-RPC:
 [A2A](https://a2a-protocol.org/v1.0.0/specification/) between agents,
 [ACP](https://agentclientprotocol.com/protocol/overview) down to a coding agent, and
-[MCP](https://modelcontextprotocol.io/specification/2025-06-18) back out to whoever is calling.
+[MCP](https://modelcontextprotocol.io/specification/2025-11-25) back out to whoever is calling.
 The bridge sits between them.
 
 Everything in these pages was checked against running code, not inferred from specifications —

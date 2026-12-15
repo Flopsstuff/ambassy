@@ -28,6 +28,9 @@ which records them in full along with the evidence.
 - **Codex now asks before every edit** in the `read-only` mode the bridge selects, inside its root
   included; the classifier passes those, so behaviour is unchanged apart from each write now being
   logged as a `permission` record.
+- **MCP SDK upgraded**: `@modelcontextprotocol/server` 2.0.0 → 2.5.0, `node` 2.0.0 → 2.1.2,
+  `express` 2.0.0 → 2.0.2. The bridge now negotiates MCP `2025-11-25`; `initialize` answers with
+  the version the client asks for, so `2025-06-18` clients keep working.
 
 ## [0.1.0] — 2026-09-21
 

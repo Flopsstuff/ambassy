@@ -165,7 +165,7 @@ Specifications, one per protocol this repository speaks:
 
 - A2A v1.0.0 — <https://a2a-protocol.org/v1.0.0/specification/>
 - ACP — <https://agentclientprotocol.com/protocol/overview>
-- MCP `2025-06-18` — <https://modelcontextprotocol.io/specification/2025-06-18>
+- MCP `2025-11-25` (newest the SDK supports; older versions negotiate too) — <https://modelcontextprotocol.io/specification/2025-11-25>
 
 ## Changes
 
