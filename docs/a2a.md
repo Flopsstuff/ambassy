@@ -1,6 +1,6 @@
 # The A2A side
 
-Specification: <https://a2a-protocol.org/v1.0.0/specification/>. The SDK is `@a2a-js/sdk` 1.2.0,
+Specification: <https://a2a-protocol.org/v1.0.0/specification/>. The SDK is `@a2a-js/sdk` 1.3.0,
 which implements v1.0.0. When the two disagree, trust the spec — `dist` also ships a v0.3
 compatibility layer whose constants are easy to mistake for current ones.
 

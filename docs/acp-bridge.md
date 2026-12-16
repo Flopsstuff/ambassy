@@ -1,7 +1,7 @@
 # The ACP bridge
 
 Specification: <https://agentclientprotocol.com/protocol/overview>. The SDK is
-`@agentclientprotocol/sdk` 2.12.0, and the protocol version it negotiates is `1` — two different
+`@agentclientprotocol/sdk` 2.15.0, and the protocol version it negotiates is `1` — two different
 numbers that both travel in the same handshake, so it is worth knowing which is which.
 
 `src/acp/agent.ts` is the A2A server from `src/agent.ts` with the placeholder executor replaced by

@@ -1,8 +1,9 @@
 # The MCP bridge
 
-Specification: <https://modelcontextprotocol.io/specification/2025-06-18> — the version this
-bridge answers `initialize` with. The SDK is `@modelcontextprotocol/server` 2.0.0, over
-Streamable HTTP.
+Specification: <https://modelcontextprotocol.io/specification/2025-11-25>. The SDK is
+`@modelcontextprotocol/server` 2.5.0, over Streamable HTTP. The bridge accepts every protocol
+version the SDK supports — `2025-11-25` is the newest, `2025-06-18` and older still work — and
+`initialize` answers with the version the client asked for.
 
 A third protocol joins the two others, and it points the other way. A2A and ACP are both about
 reaching *down* to an agent that does work. MCP is how a calling agent — Claude Code, here —

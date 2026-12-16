@@ -20,14 +20,24 @@ which records them in full along with the evidence.
 
 ### Changed
 
-- **ACP stack upgraded**: `@agentclientprotocol/sdk` 1.4.0 → 2.12.0, `claude-agent-acp` 0.79.0 →
-  0.113.0, `codex-acp` 1.12.0 → 2.12.1. The protocol is still ACP v1.
+- **`@a2a-js/sdk` 1.2.0 → 1.3.0, `express` 5.2.1 → 5.3.0.** Nothing visible changes here: 1.3.0
+  only adds database-backed task stores. Of 1.2.1's fixes, the one a raw caller could notice is
+  that JSON-RPC errors now arrive as HTTP 200; nothing here reads the status code, and the error
+  bodies `src/raw.sh` shows are unchanged.
+- **ACP stack upgraded**: `@agentclientprotocol/sdk` 1.4.0 → 2.15.0, `claude-agent-acp` 0.79.0 →
+  0.118.0, `codex-acp` 1.12.0 → 2.16.0. The protocol is still ACP v1.
 - **ACP imports go through `@agentclientprotocol/sdk/unstable`.** SDK 2.0 parses responses through
   stable-only schemas by default, which strips the still-unstable `usage` from every
   `PromptResponse` and would have zeroed the token budget silently.
 - **Codex now asks before every edit** in the `read-only` mode the bridge selects, inside its root
   included; the classifier passes those, so behaviour is unchanged apart from each write now being
   logged as a `permission` record.
+- **MCP SDK upgraded**: `@modelcontextprotocol/server` 2.0.0 → 2.5.0, `node` 2.0.0 → 2.1.2,
+  `express` 2.0.0 → 2.0.2. The bridge now negotiates MCP `2025-11-25`; `initialize` answers with
+  the version the client asks for, so `2025-06-18` clients keep working.
+- **Dev tooling refreshed**: `vitest` and `@vitest/coverage-v8` 5.0.1 → 5.1.2, `vite` 8.3.0 →
+  8.4.4, `tsx` 4.23.13 → 4.23.16, `@types/node` 26.6.2 → 26.6.12, `zod` 4.6.5 → 4.6.7, Yarn
+  4.18.0 → 4.19.0.
 
 ## [0.1.0] — 2026-09-21
 
