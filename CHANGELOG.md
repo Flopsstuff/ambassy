@@ -35,6 +35,9 @@ which records them in full along with the evidence.
 - **MCP SDK upgraded**: `@modelcontextprotocol/server` 2.0.0 → 2.5.0, `node` 2.0.0 → 2.1.2,
   `express` 2.0.0 → 2.0.2. The bridge now negotiates MCP `2025-11-25`; `initialize` answers with
   the version the client asks for, so `2025-06-18` clients keep working.
+- **Dev tooling refreshed**: `vitest` and `@vitest/coverage-v8` 5.0.1 → 5.1.2, `vite` 8.3.0 →
+  8.4.4, `tsx` 4.23.13 → 4.23.16, `@types/node` 26.6.2 → 26.6.12, `zod` 4.6.5 → 4.6.7, Yarn
+  4.18.0 → 4.19.0.
 
 ## [0.1.0] — 2026-09-21
 
