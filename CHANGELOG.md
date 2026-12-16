@@ -24,8 +24,8 @@ which records them in full along with the evidence.
   only adds database-backed task stores. Of 1.2.1's fixes, the one a raw caller could notice is
   that JSON-RPC errors now arrive as HTTP 200; nothing here reads the status code, and the error
   bodies `src/raw.sh` shows are unchanged.
-- **ACP stack upgraded**: `@agentclientprotocol/sdk` 1.4.0 → 2.12.0, `claude-agent-acp` 0.79.0 →
-  0.113.0, `codex-acp` 1.12.0 → 2.12.1. The protocol is still ACP v1.
+- **ACP stack upgraded**: `@agentclientprotocol/sdk` 1.4.0 → 2.15.0, `claude-agent-acp` 0.79.0 →
+  0.118.0, `codex-acp` 1.12.0 → 2.16.0. The protocol is still ACP v1.
 - **ACP imports go through `@agentclientprotocol/sdk/unstable`.** SDK 2.0 parses responses through
   stable-only schemas by default, which strips the still-unstable `usage` from every
   `PromptResponse` and would have zeroed the token budget silently.
