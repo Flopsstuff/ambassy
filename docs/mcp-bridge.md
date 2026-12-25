@@ -1,7 +1,7 @@
 # The MCP bridge
 
 Specification: <https://modelcontextprotocol.io/specification/2025-11-25>. The SDK is
-`@modelcontextprotocol/server` 2.5.0, over Streamable HTTP. The bridge accepts every protocol
+`@modelcontextprotocol/server` 2.6.0, over Streamable HTTP. The bridge accepts every protocol
 version the SDK supports — `2025-11-25` is the newest, `2025-06-18` and older still work — and
 `initialize` answers with the version the client asked for.
 
