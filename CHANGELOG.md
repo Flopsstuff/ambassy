@@ -41,6 +41,13 @@ which records them in full along with the evidence.
   `Content-Encoding` other than `identity` now gets `415` instead of being decompressed (no MCP
   client compresses its requests); and a request whose params fail the method's schema is answered
   with `-32602` Invalid params instead of `-32603`.
+- **ACP stack: `@agentclientprotocol/sdk` 2.15.0 → 2.16.1, `claude-agent-acp` 0.118.0 → 0.119.2,
+  `codex-acp` 2.16.0 → 2.18.0.** SDK 2.16 removed `PromptResponse.usage` from the schema, which
+  would have zeroed the token budget for both backends. The bridge now advertises
+  `session.tokenUsage` and sums the `token_usage` updates of a turn (codex-acp 2.18 sends them);
+  for an adapter that sends none — claude-agent-acp 0.119.2, still on SDK 2.15.0 and carrying its
+  own copy of it — it reads the total from the response's `_meta.quota`. `usage.inputTokens` now
+  follows ACP's definition and includes cached input; the adapters used to report it without.
 - **`typescript` 7.0.2 → 7.1.2, `vite` 8.4.4 → 8.4.6** (which brings `rolldown` 1.5.0 → 1.6.0).
   No code change was needed; `yarn typecheck` and `yarn docs:build` pass as before.
 - **Dev tooling refreshed**: `vitest` and `@vitest/coverage-v8` 5.0.1 → 5.1.2, `vite` 8.3.0 →

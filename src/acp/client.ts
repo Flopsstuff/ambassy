@@ -81,6 +81,10 @@ const CLIENT_NAME = 'ambassy-bridge';
 const CLIENT_CAPABILITIES = {
   fs: { readTextFile: true, writeTextFile: true },
   terminal: false,
+  // Since SDK 2.16 the schema no longer carries `PromptResponse.usage`, so the parser
+  // strips it; `token_usage` updates are where an adapter that speaks the new schema
+  // reports what a turn spent, and it sends them only to a client that asks.
+  session: { tokenUsage: {} },
 };
 
 /**
