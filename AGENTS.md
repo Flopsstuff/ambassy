@@ -195,6 +195,7 @@ The event translation, which is the point of the exercise:
 | `agent_thought_chunk` | `WORKING`, marked as thinking |
 | `tool_call` / `tool_call_update` | `WORKING`, and only on a status change for updates |
 | `plan` | `WORKING`, the entries as a list |
+| `token_usage` | nothing upstream; summed into the turn's `usage` |
 | `stop: end_turn` | `artifactUpdate` (`acp-answer`) + `COMPLETED` |
 | `stop: cancelled` | `CANCELED`, carrying the refusal reason when the classifier caused it |
 | `stop: refusal` | `FAILED` |
@@ -453,6 +454,12 @@ On the ACP side, verified the same way:
 - **Import from `@agentclientprotocol/sdk/unstable`, not the bare package.** Since 2.0 the default
   entry binds stable-only Zod schemas and parses every response through them, so the unstable
   `PromptResponse.usage` is stripped at runtime — the budget reads zero with no error.
+- **Since SDK 2.16 `PromptResponse.usage` is gone from the schema entirely**, so even `/unstable`
+  strips it. A turn's cost comes from `token_usage` updates, which an adapter sends only because
+  the bridge advertises `session.tokenUsage`; codex-acp 2.18 does. claude-agent-acp 0.119.2 is
+  still built on SDK 2.15 and sends none, so for it the bridge reads `_meta.quota.token_count`
+  from the prompt response — both adapters attach it, with the cache left out of `inputTokens`,
+  which the bridge adds back.
 
 ## Changelog
 
@@ -477,10 +484,10 @@ package names:
 | Protocol | Specification | What we speak |
 |---|---|---|
 | **A2A** | <https://a2a-protocol.org/v1.0.0/specification/> | v1.0.0, via `@a2a-js/sdk` 1.3.0 |
-| **ACP** | <https://agentclientprotocol.com/protocol/overview> | `PROTOCOL_VERSION` 1, via `@agentclientprotocol/sdk` 2.15.0 |
+| **ACP** | <https://agentclientprotocol.com/protocol/overview> | `PROTOCOL_VERSION` 1, via `@agentclientprotocol/sdk` 2.16.1 |
 | **MCP** | <https://modelcontextprotocol.io/specification/2025-11-25> | every version the SDK supports (`2025-11-25` newest, back to `2024-10-07`); `initialize` answers with the client's requested version, via `@modelcontextprotocol/server` 2.5.0 |
 
 For A2A in particular: when behavior disagrees, check the spec rather than guessing from the
 bundle — `dist` also ships the v0.3 compatibility layer, and its constants are easy to mistake for
-the current ones. The same caution applies to ACP, where the SDK's own version (2.15.0) and the
+the current ones. The same caution applies to ACP, where the SDK's own version (2.16.1) and the
 protocol's (1) are different numbers that both appear in the handshake.

@@ -56,6 +56,49 @@ interface ToolRecord {
   status: string;
 }
 
+const count = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+
+/** Adds two token counts, keeping a field absent when neither side reported it. */
+export const addTokens = (a: Usage | undefined, b: Usage): Usage => {
+  if (!a) return { ...b };
+  const sum = (x?: number | null, y?: number | null): number | undefined =>
+    x == null && y == null ? undefined : (x ?? 0) + (y ?? 0);
+  const out: Usage = { totalTokens: a.totalTokens + b.totalTokens };
+  for (const key of ['inputTokens', 'outputTokens', 'thoughtTokens', 'cachedReadTokens', 'cachedWriteTokens'] as const) {
+    const value = sum(a[key], b[key]);
+    if (value !== undefined) out[key] = value;
+  }
+  return out;
+};
+
+/**
+ * The turn total from `_meta.quota.token_count`, which both adapters attach to the prompt
+ * response in codex's field names. It is the only total left for an adapter that has not
+ * moved to `token_usage` yet: the schema field it still sends is stripped on parse.
+ * There `inputTokens` leaves the cache out, while ACP's `Usage` counts it in, so the
+ * cache counts are added back.
+ */
+export const quotaUsage = (meta: Record<string, unknown> | null | undefined): Usage | undefined => {
+  const quota = meta?.quota as { token_count?: Record<string, unknown> | null } | undefined;
+  const tc = quota?.token_count;
+  const totalTokens = count(tc?.totalTokens);
+  if (!tc || totalTokens === undefined) return undefined;
+  const cachedReadTokens = count(tc.cachedInputTokens);
+  const cachedWriteTokens = count(tc.cachedWriteTokens) ?? count(tc.cacheWriteInputTokens);
+  const uncached = count(tc.inputTokens);
+  const fields = {
+    inputTokens: uncached === undefined ? undefined : uncached + (cachedReadTokens ?? 0) + (cachedWriteTokens ?? 0),
+    outputTokens: count(tc.outputTokens),
+    thoughtTokens: count(tc.reasoningOutputTokens),
+    cachedReadTokens,
+    cachedWriteTokens,
+  };
+  const out: Usage = { totalTokens };
+  for (const [key, value] of Object.entries(fields)) if (value !== undefined) out[key as keyof typeof fields] = value;
+  return out;
+};
+
 export const describeError = (err: unknown, backend: Backend): string => {
   // Both adapters answer -32000 when the underlying CLI is not logged in: Codex refuses
   // at session/new, Claude waits until the prompt.
@@ -290,6 +333,8 @@ export class AcpExecutor implements AgentExecutor {
       (err) => Promise.reject(err),
     );
 
+    let spent: Usage | undefined;
+
     for (;;) {
       const message = await Promise.race([session.nextUpdate(), failure]);
 
@@ -297,7 +342,7 @@ export class AcpExecutor implements AgentExecutor {
         flush();
         runtime.endTurn();
         return this.settle(
-          startedAt, message.stopReason, message.response.usage, runtime, chunks, tools, taskId, contextId, bus, finish);
+          startedAt, message.stopReason, spent ?? quotaUsage(message.response._meta), runtime, chunks, tools, taskId, contextId, bus, finish);
       }
 
       const update = message.update;
@@ -344,6 +389,11 @@ export class AcpExecutor implements AgentExecutor {
             logTool('tool.update', { toolCallId: record.toolCallId, title: record.title, status: next });
             say(`«${record.title}» → ${next}`);
           }
+          break;
+        }
+
+        case 'token_usage': {
+          spent = addTokens(spent, update.usage);
           break;
         }
 

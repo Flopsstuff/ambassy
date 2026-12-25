@@ -57,12 +57,14 @@ Every record carries `ts` and `event`. Work records also carry `contextId`, `tas
 
 ## Token budget
 
-`usage` is one turn's cost, straight from the ACP `PromptResponse`. `budget` is the conversation's
-running total, accumulated on the runtime:
+`usage` is one turn's cost: the sum of the turn's ACP `token_usage` updates, or, from an adapter
+that sends none, the total in the prompt response's `_meta.quota`. Either way the fields mean what
+ACP's `Usage` says — `inputTokens` includes both cache counts, `thoughtTokens` is part of
+`outputTokens`. `budget` is the conversation's running total, accumulated on the runtime:
 
 ```jsonc
-"usage":  { "inputTokens": 2, "outputTokens": 2384, "cachedReadTokens": 12681,
-            "cachedWriteTokens": 16716, "totalTokens": 31783 }
+"usage":  { "inputTokens": 29399, "outputTokens": 2384, "thoughtTokens": 0,
+            "cachedReadTokens": 12681, "cachedWriteTokens": 16716, "totalTokens": 31783 }
 "budget": { "turns": 1, "totalTokens": 31783, … }
 ```
 

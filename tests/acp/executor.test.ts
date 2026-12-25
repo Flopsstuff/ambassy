@@ -17,7 +17,7 @@
 import { RequestError, type ActiveSessionMessage, type SessionUpdate, type StopReason, type Usage } from '@agentclientprotocol/sdk/unstable';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BACKENDS, type Budget } from '../../src/acp/client.ts';
-import { AcpExecutor, describeError, type RuntimeSource, type TurnRuntime } from '../../src/acp/executor.ts';
+import { AcpExecutor, addTokens, describeError, quotaUsage, type RuntimeSource, type TurnRuntime } from '../../src/acp/executor.ts';
 import { collect, requestContext } from '../helpers/a2a.ts';
 import { recordingLogs, type RecordingLogs } from '../helpers/logs.ts';
 
@@ -54,8 +54,11 @@ const toolUpdate = (over: Record<string, unknown> = {}): ActiveSessionMessage =>
 const plan = (entries: { status: string; content: string }[]): ActiveSessionMessage =>
   update({ sessionUpdate: 'plan', entries } as unknown as SessionUpdate);
 
-const stops = (stopReason: StopReason, usage?: Usage | null): ActiveSessionMessage =>
-  ({ kind: 'stop', stopReason, response: { stopReason, usage } }) as unknown as ActiveSessionMessage;
+const spends = (usage: Usage, model = 'gpt-test'): ActiveSessionMessage =>
+  update({ sessionUpdate: 'token_usage', usage, model } as SessionUpdate);
+
+const stops = (stopReason: StopReason, meta?: Record<string, unknown>): ActiveSessionMessage =>
+  ({ kind: 'stop', stopReason, response: { stopReason, _meta: meta } }) as unknown as ActiveSessionMessage;
 
 // --- the runtime the executor prompts ---
 
@@ -400,7 +403,7 @@ describe('updates the bridge does not surface', () => {
 describe('how a turn ends', () => {
   it('puts the whole envelope in the artifact', async () => {
     const usage: Usage = { totalTokens: 120, inputTokens: 100, outputTokens: 20 } as Usage;
-    const { executor } = harness([toolCall(), says('done'), stops('end_turn', usage)]);
+    const { executor } = harness([toolCall(), spends(usage), says('done'), stops('end_turn')]);
     const { bus, artifacts } = collect();
 
     await executor.execute(requestContext({ text: 'x' }), bus);
@@ -614,7 +617,7 @@ describe('describeError', () => {
 describe('what the call log records', () => {
   it('bookends a turn with prompt.start and prompt.stop, budget included', async () => {
     const usage: Usage = { totalTokens: 120, inputTokens: 100, outputTokens: 20 } as Usage;
-    const { executor, logs } = harness([toolCall(), says('done'), stops('end_turn', usage)]);
+    const { executor, logs } = harness([toolCall(), spends(usage), says('done'), stops('end_turn')]);
     const { bus } = collect();
 
     await executor.execute(requestContext({ text: 'x' }), bus);
@@ -639,5 +642,64 @@ describe('what the call log records', () => {
     await executor.execute(requestContext({ text: 'x' }), bus);
 
     expect(logs.last('prompt.stop')).toMatchObject({ usage: null, budget: { turns: 1, totalTokens: 0 } });
+  });
+});
+
+describe('where a turn total comes from', () => {
+  // The shapes are the ones each adapter put on the wire: codex-acp 2.18.0 and
+  // claude-agent-acp 0.119.2, on a one-word prompt.
+  const CODEX_QUOTA = {
+    quota: {
+      token_count: { totalTokens: 13501, inputTokens: 4152, cachedInputTokens: 9344, cacheWriteInputTokens: 0, outputTokens: 5, reasoningOutputTokens: 0 },
+      model_usage: [],
+    },
+  };
+  const CLAUDE_QUOTA = {
+    quota: {
+      token_count: { totalTokens: 30593, inputTokens: 2, cachedInputTokens: 11786, cachedWriteTokens: 18801, outputTokens: 4, reasoningOutputTokens: 0 },
+      model_usage: [],
+    },
+  };
+
+  it('sums every token_usage update of the turn', async () => {
+    const { executor, logs } = harness([
+      spends({ totalTokens: 100, inputTokens: 90, outputTokens: 10 } as Usage),
+      spends({ totalTokens: 50, inputTokens: 40, outputTokens: 10, cachedReadTokens: 30 } as Usage),
+      says('done'),
+      stops('end_turn', CODEX_QUOTA),
+    ]);
+    await executor.execute(requestContext({ text: 'x' }), collect().bus);
+
+    // token_usage wins over the quota: the per-call reports are the standard source.
+    expect(logs.last('prompt.stop')).toMatchObject({
+      usage: { totalTokens: 150, inputTokens: 130, outputTokens: 20, cachedReadTokens: 30 },
+      budget: { turns: 1, totalTokens: 150 },
+    });
+  });
+
+  it('falls back to _meta.quota when the adapter sent no token_usage', async () => {
+    const { executor, logs } = harness([says('ok'), stops('end_turn', CLAUDE_QUOTA)]);
+    await executor.execute(requestContext({ text: 'x' }), collect().bus);
+
+    expect(logs.last('prompt.stop')).toMatchObject({
+      usage: { totalTokens: 30593, inputTokens: 30589, outputTokens: 4, thoughtTokens: 0, cachedReadTokens: 11786, cachedWriteTokens: 18801 },
+      budget: { turns: 1, totalTokens: 30593 },
+    });
+  });
+
+  it("reads codex's spelling of cache writes too, and counts the cache into input", () => {
+    expect(quotaUsage(CODEX_QUOTA)).toEqual({
+      totalTokens: 13501, inputTokens: 13496, outputTokens: 5, thoughtTokens: 0, cachedReadTokens: 9344, cachedWriteTokens: 0,
+    });
+  });
+
+  it('ignores a quota without a numeric total', () => {
+    expect(quotaUsage(undefined)).toBeUndefined();
+    expect(quotaUsage({ quota: { token_count: null } })).toBeUndefined();
+    expect(quotaUsage({ quota: { token_count: { totalTokens: '12' } } })).toBeUndefined();
+  });
+
+  it('keeps a count absent when neither side reported it', () => {
+    expect(addTokens({ totalTokens: 1 } as Usage, { totalTokens: 2, outputTokens: 2 } as Usage)).toEqual({ totalTokens: 3, outputTokens: 2 });
   });
 });

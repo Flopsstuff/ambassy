@@ -1,7 +1,7 @@
 # The ACP bridge
 
 Specification: <https://agentclientprotocol.com/protocol/overview>. The SDK is
-`@agentclientprotocol/sdk` 2.15.0, and the protocol version it negotiates is `1` — two different
+`@agentclientprotocol/sdk` 2.16.1, and the protocol version it negotiates is `1` — two different
 numbers that both travel in the same handshake, so it is worth knowing which is which.
 
 `src/acp/agent.ts` is the A2A server from `src/agent.ts` with the placeholder executor replaced by
@@ -50,6 +50,17 @@ stable-only Zod schemas, and responses are parsed through them rather than merel
 `PromptResponse.usage` is still an unstable field, so through the default entry it is stripped at
 runtime and the token budget reads zero without an error anywhere.
 
+SDK 2.16 took the field out of the schema altogether, following the
+[Token Usage RFD](https://agentclientprotocol.com/rfds/token-usage): an agent now reports each
+model call as a `token_usage` session update, and only to a client that advertised
+`session.tokenUsage`. The bridge advertises it and sums the updates of a turn into that turn's
+`usage`. codex-acp 2.18 sends them. claude-agent-acp 0.119.2 is still built on SDK 2.15.0 — it
+carries its own copy, so the tree holds two — and sends the old field, which the bridge's parser
+drops. For a turn without `token_usage` the bridge falls back to `_meta.quota.token_count`, which
+both adapters attach to the prompt response; it leaves the cache out of `inputTokens`, so the
+bridge adds the cache counts back to match ACP's `Usage`. The two SDK copies never meet: each
+adapter is its own process and the wire between them is JSON.
+
 The `name` in `acp.client({ … })` is what the bridge calls *itself* downstream — the editor's side
 of ACP — and stays `ambassy-bridge` whatever `AGENT_NAME` says. `AGENT_NAME` names the agent
 upstream, in the Agent Card an A2A caller reads; the two point in opposite directions.
@@ -93,6 +104,7 @@ the bridge goes on reporting a supervision it is no longer performing. The failu
 | `tool_call` | `WORKING`: `«title» (kind, status)` |
 | `tool_call_update` | `WORKING`, only when the status actually changed |
 | `plan` | `WORKING`, the entries as a list |
+| `token_usage` | nothing upstream; summed into the turn's `usage` |
 | `stop: end_turn` | `artifactUpdate` (`acp-answer`) + `COMPLETED` |
 | `stop: cancelled` | `CANCELED`, carrying the refusal reason when the classifier caused it |
 | `stop: refusal` | `FAILED` |
